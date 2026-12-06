@@ -24,6 +24,8 @@ Use two **separate** virtual audio paths and physical headphones. For example, u
 | Your reply | Microphone = Cable A Output (recording endpoint) | Real microphone → Cable A Input (playback endpoint) |
 | Client | Speaker = Cable B Input (playback endpoint) | Cable B Output (recording endpoint) → physical headphones |
 
+For a single standard VB-CABLE + Voicemeeter setup: use CABLE Input/Output as Cable A, and Voicemeeter Input/Out B1 as Cable B. Route only the meeting virtual input to B/B1 (not A/A1) and disable B/B1 on unrelated inputs; choose a physical A1 device if Voicemeeter requires one. Keep the headphone endpoint exclusive to the translated playback. See the official routing manual.
+
 Select the real input and headphones manually; defaults are only suggestions. Choose **both** in Voice Bridge and click Start. For Google Meet, Zoom and Teams choose the corresponding devices in audio settings. Do not enable Windows “Listen to this device” or mix the two paths. If you only have one virtual cable, choose **out** or **in** mode; you need just the corresponding route, but do not have both spoken directions at once. Do not use speakers that leak the translated audio into your physical mic. Test with a colleague before a real client meeting.
 
 ### Quality profiles
@@ -31,7 +33,7 @@ Select the real input and headphones manually; defaults are only suggestions. Ch
 - **Light**: `base` or `tiny` Whisper, CPU, Marian, Piper. Less accurate for Egyptian Arabic.
 - **Balanced**: `small` Whisper, CPU, Marian, Piper. Default; still depends on hardware.
 - **High quality**: `large-v3-turbo` Whisper + NVIDIA CUDA, optional Hy-MT2 translation + VoxCPM2 clone. CUDA and compatible cuBLAS/cuDNN libraries must be installed separately for faster-whisper; [upstream instructions](https://github.com/SYSTRAN/faster-whisper#gpu). This profile requires materially more RAM/VRAM and may be slow, or not fit, on a weak device. No speed or quality guarantee.
-- Incoming Arabic is spoken by a Piper Arabic voice (not a guaranteed Egyptian voice); outgoing English uses a standard Piper voice by default.
+- Incoming Arabic is spoken by a Piper Arabic Kareem voice (not a guaranteed Egyptian voice; its dataset terms require separate review for commercial use); outgoing English uses the public-domain-dataset LJSpeech voice by default (female, not your identity). Use VoxCPM2 for your own voice.
 
 ### Your voice — no training needed
 
@@ -76,7 +78,7 @@ Choose `hymt` in Voice Bridge. Requests go only to loopback; no key or external 
 .\.venv\Scripts\python -m unittest discover -s tests -v
 ```
 
-The tests cover segmentation, queue limits, resampling, route validation and clone-reference requirements. GitHub Actions runs these tests on Windows and creates a downloadable source ZIP. The ZIP is a Python launcher package, **not** a standalone EXE. Integration testing with real sound devices and downloaded model weights is still required. The model phase may take a while to stop while loading; the app prevents a second concurrent session. Audio devices are not auto-routed by the app; select them in both the meeting and Voice Bridge. The interpreter cannot translate every language yet; Arabic/English is the first pair. Translations can contain errors, especially names, numbers, slang, overlapping voices and specialized terminology; do not treat output as authoritative. Use captions to check important commitments.
+The unit tests cover segmentation, queue limits, resampling, route validation and clone-reference requirements. A separate Windows model-smoke workflow installs the real dependencies, downloads tiny Whisper, both Marian models and both Piper voices, and checks real text translation, audio generation and speech recognition from synthesized speech. It is not a live-call or cloning test. GitHub Actions runs these tests on Windows and creates a downloadable source ZIP. The ZIP is a Python launcher package, **not** a standalone EXE. Integration testing with real sound devices and downloaded model weights is still required. The model phase may take a while to stop while loading; the app prevents a second concurrent session. Audio devices are not auto-routed by the app; select them in both the meeting and Voice Bridge. The interpreter cannot translate every language yet; Arabic/English is the first pair. Translations can contain errors, especially names, numbers, slang, overlapping voices and specialized terminology; do not treat output as authoritative. Use captions to check important commitments.
 
 ## التثبيت بالعربي باختصار
 

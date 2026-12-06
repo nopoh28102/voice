@@ -16,4 +16,5 @@ if ($Clone) {
 }
 & $python -m pip check
 if ($LASTEXITCODE -ne 0) { throw "Dependency conflict; review pip output." }
+New-Item -ItemType File -Force ".venv\setup-ok" | Out-Null
 Write-Host "Setup complete. Run .\start.ps1"

@@ -9,7 +9,7 @@ from .config import MODEL_DIR
 
 PIPER = {
     "ar": ("ar/ar_JO/kareem/medium", "ar_JO-kareem-medium"),
-    "en": ("en/en_US/lessac/medium", "en_US-lessac-medium"),
+    "en": ("en/en_US/ljspeech/medium", "en_US-ljspeech-medium"),
 }
 
 class Engines:

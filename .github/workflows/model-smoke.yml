@@ -1,0 +1,22 @@
+name: Real CPU model smoke test
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'voiceapp/**'
+      - 'requirements.txt'
+      - 'tests/smoke_models.py'
+      - '.github/workflows/model-smoke.yml'
+  workflow_dispatch:
+jobs:
+  models:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip check
+      - run: python -m tests.smoke_models
