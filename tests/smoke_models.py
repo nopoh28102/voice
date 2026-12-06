@@ -1,10 +1,16 @@
 """Download and exercise real CPU engines without a microphone (opt-in CI)."""
+import sys
 import numpy as np
 from voiceapp.audio import resample
 from voiceapp.config import Settings
 from voiceapp.engines import Engines
 
 def main():
+    # Windows runners may default redirected stdout to a legacy code page.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     engine = Engines(Settings(0,1,2,3,whisper="tiny"),lambda kind,text: print(kind,text,flush=True))
     engine.prepare()
     for source, target, phrase in [
