@@ -6,7 +6,6 @@ from voiceapp.config import Settings
 from voiceapp.engines import Engines
 
 def main():
-    # Windows runners may default redirected stdout to a legacy code page.
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if hasattr(sys.stderr, "reconfigure"):

@@ -88,3 +88,23 @@ The unit tests cover segmentation, queue limits, resampling, route validation an
 - شغّل اجتماع تجريبي أولاً. بعد التحميل يمكن اختيار Offline only.
 - لنسخ صوتك ثبّت خيار Clone ثم سجّل 15 ثانية من داخل التطبيق واختر clone.
 - الملف الصوتي خاص بك ولا يحتاج رفعه إلى GitHub.
+
+## Windows installer 0.2.0 (beta)
+
+Download `VoiceBridge-Setup-0.2.0.exe` from [Releases](https://github.com/nopoh28102/voice/releases) once the Windows build succeeds. No separately installed Python is needed. The unsigned installer bundles the Python runtime and base engine libraries; AI weights and the optional VoxCPM2 engine are downloaded separately on first setup. Keep enough free disk space. CPU is supported by the base engine; a compatible NVIDIA GPU is strongly recommended for voice cloning and lower latency. There are no paid API credits in the local pipeline.
+
+### Voice Studio / تسجيل بصمة الصوت
+
+1. Open **Voice Studio**; create a private profile using an English-letter name.
+2. Select your physical microphone, select a language, and read the displayed sentence naturally. Record multiple sentences (4–30 seconds per recording) or import your own audio and enter the actual transcript. Arabic/Egyptian, English, French, German, Spanish, Russian, Japanese and Chinese scripts are included.
+3. Inspect or play each recording, remove noisy clips, and build a reference using all languages or just a selected language. Aim for 20–45 seconds of varied clean speech. You may record only languages you speak; it is not necessary to speak every target language.
+4. Install the optional local VoxCPM2 runtime (CPU or compatible NVIDIA CUDA), preview the voice, then choose **Use profile**. Enable VoxCPM2 in the meeting voice engine.
+5. This is zero-shot reference enrollment, not neural-network fine-tuning. Samples stay on the PC, and voice similarity, pronunciation and speed vary. Delete samples you no longer want.
+
+### Browser/Zoom (Google Meet, Teams, and compatible desktop meeting clients)
+
+- Install the vendor's VB-CABLE and Voicemeeter virtual audio drivers separately; restart Windows if asked.
+- Route meeting speakers to a dedicated virtual input and configure its matching recording device as the app's incoming source. Route the app's translated outgoing voice to the other virtual cable input; select its matching recording device as the meeting microphone.
+- Use headphones and select the physical microphone only in VoiceBridge. Never route translated playback back into the incoming source. Use the **Meeting setup** panel to review routing and test devices.
+- In Chrome/Edge, grant microphone permission and choose the virtual meeting microphone in the web meeting's audio settings. On Zoom choose the same devices in Audio settings. Disable aggressive noise suppression/automatic mic gain if it distorts synthesized speech; use echo prevention and headphones.
+- Start the local engines, test both paths in a private meeting, and confirm that the client can hear you before using it with customers. The live pipeline currently supports Arabic ↔ English, not all the enrollment languages. This connects through Windows audio devices rather than a browser extension or meeting bot. Latency, clone quality and real meeting interoperability are not yet certified.

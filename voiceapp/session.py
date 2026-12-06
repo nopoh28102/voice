@@ -27,12 +27,16 @@ class Session:
 
     def stop(self):
         self.stop_event.set()
+        if self.engines is not None and self.engines.clone is not None:
+            try: self.engines.clone.interrupt()
+            except OSError: pass
 
     def guard(self, callback, *args):
         try:
             callback(*args)
         except Exception as exc:
-            self.notify("error", f"{type(exc).__name__}: {exc}")
+            if not self.stop_event.is_set():
+                self.notify("error", f"{type(exc).__name__}: {exc}")
             self.stop()
 
     def run(self):
@@ -66,6 +70,8 @@ class Session:
             self.stop()
             for worker in workers:
                 worker.join()
+            if self.engines is not None:
+                self.engines.close()
             self.engines = None
             self.notify("stopped", "Session stopped.")
 

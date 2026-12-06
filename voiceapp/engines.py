@@ -76,14 +76,12 @@ class Engines:
 
     def load_clone(self):
         import soundfile as sf
-        from voxcpm import VoxCPM
+        from .clone_client import CloneClient
         info = sf.info(self.settings.reference)
         if not 3 <= info.duration <= 60:
             raise ValueError("Voice sample must be 3–60 seconds; 10–20 seconds preferred.")
         self.notify("status", "Loading VoxCPM2 voice cloning (large model)…")
-        self.clone = VoxCPM.from_pretrained(hf_model_id="openbmb/VoxCPM2",
-            load_denoiser=False, optimize=False, device=self.settings.device,
-            cache_dir=str(MODEL_DIR / "voxcpm"), local_files_only=self.settings.local_only)
+        self.clone = CloneClient(self.settings.device, self.settings.local_only)
 
     def transcribe(self, audio, lang):
         with self.asr_lock:
@@ -113,10 +111,9 @@ class Engines:
     def speak(self, text, target):
         if target == "en" and self.settings.tts == "clone":
             with self.clone_lock:
-                for chunk in self.clone.generate_streaming(text=text,
-                    reference_wav_path=self.settings.reference, normalize=False,
-                    inference_timesteps=8):
-                    yield np.asarray(chunk, dtype=np.float32), int(self.clone.tts_model.sample_rate)
+                if self.clone.process.poll() is not None:
+                    self.load_clone()
+                yield from self.clone.speak(text, self.settings.reference)
             return
         # Piper's API writes a WAV into a memory buffer; no persistent meeting audio.
         mem = io.BytesIO()
@@ -129,3 +126,7 @@ class Engines:
                 raise ValueError("Unexpected Piper sample format")
             data = np.frombuffer(wav.readframes(wav.getnframes()), dtype="<i2").astype(np.float32) / 32768
         yield data, rate
+
+    def close(self):
+        if self.clone is not None:
+            self.clone.close()

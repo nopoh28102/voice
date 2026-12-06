@@ -4,6 +4,7 @@ from tkinter import ttk, filedialog, messagebox
 from queue import Queue, Empty
 from pathlib import Path
 import threading
+import webbrowser
 from . import __version__
 from .config import Settings, PROFILE_DIR
 from .audio import devices
@@ -71,6 +72,8 @@ class App(tk.Tk):
         self.import_button.pack(side="left")
         self.record_button = ttk.Button(profile,text="Record 15s",command=self.record_voice)
         self.record_button.pack(side="left",padx=(5,0))
+        self.studio_btn = ttk.Button(profile,text="Voice Studio",command=self.open_studio)
+        self.studio_btn.pack(side="left",padx=(5,0))
         bar = ttk.Frame(self)
         bar.pack(fill="x", pady=12)
         self.start_btn = ttk.Button(bar,text="▶ Start interpreter",command=self.start)
@@ -79,6 +82,7 @@ class App(tk.Tk):
         self.stop_btn.pack(side="left",padx=7)
         self.mute = tk.BooleanVar(value=False)
         ttk.Checkbutton(bar,text="Mute my translation",variable=self.mute,command=self.toggle_mute).pack(side="left")
+        ttk.Button(bar,text="Browser meeting setup",command=self.meeting_setup).pack(side="right",padx=3)
         ttk.Button(bar,text="Clear captions",command=self.clear).pack(side="right")
         self.status = tk.StringVar(value="Configure audio devices, then start.")
         ttk.Label(self,textvariable=self.status,wraplength=830).pack(anchor="w",pady=(0,5))
@@ -105,6 +109,12 @@ class App(tk.Tk):
                 values = [f"{i}: {d['name']} ({host})" for i,d,host in source if d[f"max_{kind}_channels"] > 0]
                 box["values"] = values
                 box.set("")
+                if key == "meeting_output":
+                    matches=[v for v in values if "cable input" in v.lower()]
+                    if matches: box.set(matches[0])
+                elif key == "meeting_input":
+                    matches=[v for v in values if "voicemeeter" in v.lower() and ("out b1" in v.lower() or "output" in v.lower())]
+                    if matches: box.set(matches[0])
                 if key in ("mic","headphones") and values:
                     choices = [v for v in values if not any(x in v.lower() for x in ("cable","voicemeeter","virtual"))]
                     if choices:
@@ -118,6 +128,25 @@ class App(tk.Tk):
             if not required: return -1
             raise ValueError(f"Choose {key.replace('_',' ')}.")
         return int(value.split(":",1)[0])
+
+    def open_studio(self):
+        if self.recording or (self.session and self.session.running): return
+        from .studio import Studio
+        Studio(self)
+
+    def meeting_setup(self):
+        window=tk.Toplevel(self)
+        window.title("Browser and Zoom • Audio setup")
+        window.geometry("650x480")
+        frame=ttk.Frame(window,padding=18);frame.pack(fill="both",expand=True)
+        ttk.Label(frame,text="Connect your meeting",style="Title.TLabel").pack(anchor="w")
+        steps=("1. Install VB-CABLE and Voicemeeter from their official sites; reboot if required.\n\n"
+               "2. On the meeting site choose microphone: CABLE Output. Speaker: Voicemeeter Input.\n\n"
+               "3. In Voicemeeter route only virtual input to B / B1, not A / A1. In Voice Bridge choose CABLE Input (meeting output), Voicemeeter Out B1 (meeting capture), real microphone and physical headphones.\n\n"
+               "4. In Chrome allow microphone access for the meeting. Select the devices in Meet settings or Zoom audio settings. Test with a colleague. Do not select the same route in both directions.")
+        ttk.Label(frame,text=steps,wraplength=610,justify="left").pack(anchor="w",pady=12)
+        for caption,url in [("Open Google Meet","https://meet.google.com/"),("Open Zoom Web","https://app.zoom.us/wc"),("VB-CABLE driver","https://vb-audio.com/Cable/"),("Voicemeeter","https://vb-audio.com/Voicemeeter/")]:
+            ttk.Button(frame,text=caption,command=lambda u=url:webbrowser.open(u)).pack(fill="x",pady=2)
 
     def import_voice(self):
         path=filedialog.askopenfilename(filetypes=[("WAV audio","*.wav")])
@@ -134,6 +163,7 @@ class App(tk.Tk):
             return
         self.recording=True
         self.record_button.configure(state="disabled")
+        self.studio_btn.configure(state="disabled")
         self.start_btn.configure(state="disabled")
         self.status.set("Recording your voice for 15 seconds… speak naturally in Arabic.")
         def worker():
@@ -175,7 +205,7 @@ class App(tk.Tk):
     def set_active(self, active):
         for box in [*self.selectors.values(),*self.options.values()]:
             box.configure(state="disabled" if active else "readonly")
-        for button in (self.refresh_button,self.import_button,self.record_button,self.ref_entry,self.start_btn):
+        for button in (self.refresh_button,self.import_button,self.record_button,self.studio_btn,self.ref_entry,self.start_btn):
             button.configure(state="disabled" if active else "normal")
         self.stop_btn.configure(state="normal" if active else "disabled")
 
@@ -214,6 +244,7 @@ class App(tk.Tk):
             if kind in ("recorded","record_error"):
                 self.recording=False
                 self.record_button.configure(state="normal")
+                self.studio_btn.configure(state="normal")
                 self.start_btn.configure(state="normal")
                 if kind=="recorded":
                     self.reference.set(text)

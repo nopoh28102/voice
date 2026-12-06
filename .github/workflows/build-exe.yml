@@ -1,0 +1,54 @@
+name: Windows EXE installer
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'voiceapp/**'
+      - 'packaging/**'
+      - 'requirements.txt'
+      - '.github/workflows/build-exe.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile native launcher and build installer
+        shell: pwsh
+        run: .\packaging\build.ps1
+      - name: Test silent install and bundled runtime
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "VoiceBridge installation"
+          $setup = Start-Process -FilePath ".\dist\VoiceBridge-Setup-0.2.0.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$target`"" -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "Installer returned $($setup.ExitCode)" }
+          if (!(Test-Path "$target\VoiceBridge.exe")) { throw "Launcher missing" }
+          Push-Location $target
+          try {
+            & ".\runtime\python.exe" -c "import voiceapp.app; from voiceapp import __version__; assert __version__ == '0.2.0'; print('Installed version',__version__)"
+            if ($LASTEXITCODE -ne 0) { throw "Installed app import failed" }
+          } finally { Pop-Location }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VoiceBridge-Setup-0.2.0
+          path: dist/VoiceBridge-Setup-0.2.0.exe*
+          if-no-files-found: error
+      - name: Publish prerelease installer
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v0.2.0 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload v0.2.0 dist/VoiceBridge-Setup-0.2.0.exe dist/VoiceBridge-Setup-0.2.0.exe.sha256 --clobber
+          } else {
+            gh release create v0.2.0 dist/VoiceBridge-Setup-0.2.0.exe dist/VoiceBridge-Setup-0.2.0.exe.sha256 --target "${{ github.sha }}" --prerelease --title "Voice Bridge AI 0.2.0 Beta" --notes "Windows installer with bundled Python, multilingual local voice-profile studio and browser meeting routing. AI models and optional VoxCPM engine download separately. Unsigned beta; live meeting and voice-clone performance require testing."
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }
